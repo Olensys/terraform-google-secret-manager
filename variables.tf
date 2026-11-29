@@ -56,9 +56,15 @@ variable "secrets" {
 }
 
 variable "kms_key_name" {
-  description = "Customer-managed encryption key (projects/.../cryptoKeys/...) applied to every secret. For user-managed replication the key must be usable in every replica location. Null uses Google-managed encryption."
+  description = "Customer-managed encryption key (projects/.../cryptoKeys/...) applied to automatic replication, and to any replica location not listed in kms_key_names. Keys are regional, so for user-managed replicas prefer kms_key_names. Null uses Google-managed encryption."
   type        = string
   default     = null
+}
+
+variable "kms_key_names" {
+  description = "Encryption key per replica location, as location to key name (projects/.../cryptoKeys/...). Each key must live in its own location. Locations not listed fall back to kms_key_name."
+  type        = map(string)
+  default     = {}
 }
 
 variable "labels" {
