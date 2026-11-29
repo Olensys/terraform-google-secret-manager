@@ -45,9 +45,9 @@ resource "google_secret_manager_secret" "this" {
           content {
             location = replicas.value
             dynamic "customer_managed_encryption" {
-              for_each = var.kms_key_name != null ? [1] : []
+              for_each = lookup(var.kms_key_names, replicas.value, var.kms_key_name) != null ? [1] : []
               content {
-                kms_key_name = var.kms_key_name
+                kms_key_name = lookup(var.kms_key_names, replicas.value, var.kms_key_name)
               }
             }
           }

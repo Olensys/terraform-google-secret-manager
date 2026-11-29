@@ -11,7 +11,7 @@ Secret Manager secrets from a map with optional initial versions, CMEK and acces
 - Replication is automatic unless `replication_locations` is set, which switches that secret to user-managed replicas.
 - `accessor_members` get `roles/secretmanager.secretAccessor` on that secret only, never project-wide.
 - Secret values are stored in Terraform state (plain `secret_data`, for the Terraform 1.5 floor). Protect the state backend, or leave `value` null and add versions out of band.
-- `kms_key_name` enables customer-managed encryption on every secret; with user-managed replication the key must be usable in every replica location.
+- `kms_key_name` enables customer-managed encryption on every secret. With user-managed replication use `kms_key_names` to give each location its own key (keys are regional); `kms_key_name` covers locations not listed.
 - `secrets` is sensitive; only its keys, locations and members are un-sensitised to drive `for_each`. `version_names` is sensitive.
 - `context.extra_tags` keys and values are normalised to valid GCP label syntax (lowercase, `[^a-z0-9_-]` → `-`, 63 chars); `labels` are applied verbatim and win.
 
@@ -72,7 +72,8 @@ No modules.
 | <a name="input_name"></a> [name](#input\_name) | Prefix for secret ids; each secret id is <name>-<key>. Lowercase letters, digits and hyphens, at most 40 characters. | `string` | n/a | yes |
 | <a name="input_project_id"></a> [project\_id](#input\_project\_id) | GCP project that owns the secrets. | `string` | n/a | yes |
 | <a name="input_create"></a> [create](#input\_create) | Whether to create any resources. Set false to create nothing. | `bool` | `true` | no |
-| <a name="input_kms_key_name"></a> [kms\_key\_name](#input\_kms\_key\_name) | Customer-managed encryption key (projects/.../cryptoKeys/...) applied to every secret. For user-managed replication the key must be usable in every replica location. Null uses Google-managed encryption. | `string` | `null` | no |
+| <a name="input_kms_key_name"></a> [kms\_key\_name](#input\_kms\_key\_name) | Customer-managed encryption key (projects/.../cryptoKeys/...) applied to automatic replication, and to any replica location not listed in kms\_key\_names. Keys are regional, so for user-managed replicas prefer kms\_key\_names. Null uses Google-managed encryption. | `string` | `null` | no |
+| <a name="input_kms_key_names"></a> [kms\_key\_names](#input\_kms\_key\_names) | Encryption key per replica location, as location to key name (projects/.../cryptoKeys/...). Each key must live in its own location. Locations not listed fall back to kms\_key\_name. | `map(string)` | `{}` | no |
 | <a name="input_labels"></a> [labels](#input\_labels) | Labels merged onto every secret, applied last. | `map(string)` | `{}` | no |
 | <a name="input_secrets"></a> [secrets](#input\_secrets) | Map of secret key to settings. value: initial secret version, stored in Terraform state. create\_version: plan-known switch (default true) for creating the version; set false for a secret without a version, and true requires a non-null value. replication\_locations: null or empty means automatic replication, otherwise user-managed replicas in those locations. accessor\_members: IAM members granted roles/secretmanager.secretAccessor on that secret. Keys are at most 20 characters of letters, digits, underscore and hyphen. | <pre>map(object({<br/>    value                 = optional(string)<br/>    create_version        = optional(bool, true)<br/>    replication_locations = optional(list(string))<br/>    accessor_members      = optional(list(string), [])<br/>  }))</pre> | `{}` | no |
 

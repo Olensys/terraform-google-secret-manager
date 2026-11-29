@@ -97,6 +97,28 @@ run "test_replication_user_managed_when_locations" {
   }
 }
 
+run "test_replica_keys_per_location" {
+  command = plan
+
+  variables {
+    secrets = {
+      db = { value = "x", replication_locations = ["europe-west1", "europe-west4"] }
+    }
+    kms_key_name = "projects/p/locations/europe-west4/keyRings/r/cryptoKeys/fallback"
+    kms_key_names = {
+      "europe-west1" = "projects/p/locations/europe-west1/keyRings/r/cryptoKeys/k1"
+    }
+  }
+
+  assert {
+    condition = (
+      [for r in google_secret_manager_secret.this["db"].replication[0].user_managed[0].replicas : r.customer_managed_encryption[0].kms_key_name if r.location == "europe-west1"][0] == "projects/p/locations/europe-west1/keyRings/r/cryptoKeys/k1"
+      && [for r in google_secret_manager_secret.this["db"].replication[0].user_managed[0].replicas : r.customer_managed_encryption[0].kms_key_name if r.location == "europe-west4"][0] == "projects/p/locations/europe-west4/keyRings/r/cryptoKeys/fallback"
+    )
+    error_message = "Each replica uses the key listed for its location and falls back to kms_key_name."
+  }
+}
+
 run "test_replication_empty_list_is_automatic" {
   command = plan
 
